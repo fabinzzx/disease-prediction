@@ -1,0 +1,159 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthScan AI 2.0 - Professional Diagnostic Engine</title>
+    <link rel="stylesheet" href="{% static 'predictor/style.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="sidebar" id="historySidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-history"></i> Recent Activity</h3>
+            <button class="close-sidebar" id="closeSidebar"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="history-list">
+            {% for entry in history %}
+                <div class="history-card" data-id="{{ entry.id }}">
+                    <div class="hist-disease">{{ entry.predicted_disease }}</div>
+                    <div class="hist-meta">{{ entry.created_at|date:"M d, H:i" }} | <span class="risk-{{ entry.risk_level }}">{{ entry.risk_level }}</span></div>
+                    <a href="{% url 'predictor:export_pdf' entry.id %}" class="btn-mini-export"><i class="fas fa-file-pdf"></i> Report</a>
+                </div>
+            {% empty %}
+                <p style="padding: 20px; color: var(--text-muted);">No history yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="container">
+        <nav class="top-nav">
+            <div class="logo">HealthScan <span>AI 2.0</span></div>
+            <button id="openSidebar" class="btn-history-toggle"><i class="fas fa-history"></i> History</button>
+        </nav>
+
+        <main class="main-layout-modern">
+            <!-- INPUT AREA: Now at the TOP and Unified -->
+            <section class="diagnostic-center card animate-fade-in">
+                <div class="diag-header">
+                    <h1>Symptom Analysis Center</h1>
+                    <p class="subtitle">Describe your feeling or search for symptoms to begin.</p>
+                </div>
+
+                <div class="unified-input-wrapper">
+                    <!-- The Search/Free-Text Input -->
+                    <div class="input-main">
+                        <textarea id="userText" class="main-nlp-input" placeholder="Type symptoms here (e.g., I have a bad headache and joint pain) OR pick from suggestions below..."></textarea>
+                        
+                        <div class="search-utilities">
+                            <div class="search-box-inline">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="symptomSearch" placeholder="Search to add (e.g. fever)...">
+                                <!-- Suggested List Dropdown -->
+                                <div id="searchSuggestions" class="suggestions-dropdown" style="display: none;"></div>
+                            </div>
+                            <button type="button" id="startVoice" class="btn-voice-large">
+                                <i class="fas fa-microphone"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Selected Chips Tray -->
+                    <div id="selectedSymptomChips" class="chip-tray">
+                        <!-- Chips will be injected here: e.g. <span class="chip">Headache <i class="fas fa-times"></i></span> -->
+                    </div>
+
+                    <!-- THE PROMINENT ANALYZE BUTTON (Now at the Top) -->
+                    <div class="action-bar">
+                        <button type="button" id="predictBtn" class="btn-primary-large">
+                            <i class="fas fa-microscope" style="margin-right: 12px;"></i> Analyze Selected Symptoms
+                        </button>
+                        <button type="button" id="clearBtn" class="btn-secondary-large">
+                            <i class="fas fa-eraser"></i> Clear All
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Assistant: Now inline below input -->
+                <div id="assistantPanel" class="assistant-inline animate-fade-in" style="display: none;">
+                    <div class="assistant-header-inline">
+                        <i class="fas fa-user-md"></i> <span>Assistant Suggestion: Are you also experiencing...?</span>
+                    </div>
+                    <div id="assistantOptions" class="assistant-options-large"></div>
+                    <button id="refineBtn" class="btn-refine-inline">Add and Re-Analyze</button>
+                </div>
+            </section>
+
+            <!-- RESULTS AREA: Prominent and Professional -->
+            <section class="results-center card" id="resultsCard" style="display: none;">
+                <div id="loader" class="loader"></div>
+
+                <div id="resultContent" class="result-content-modern animate-fade-in">
+                    <!-- Emergency Alert -->
+                    <div id="emergencyAlert" class="emergency-alert-modern" style="display: none;">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <div class="alert-text">
+                            <strong>URGENT ALERT:</strong> Possible critical condition. Please consult an emergency physician immediately.
+                        </div>
+                    </div>
+
+                    <div class="result-top-row">
+                        <div class="diagnosis-block">
+                            <label>Diagnosis Estimate</label>
+                            <h2 id="predictedDisease">Target Disease</h2>
+                            <div class="metrics-row">
+                                <div class="metric-item">
+                                    <span class="m-label">Confidence</span>
+                                    <span id="probBadge" class="m-value">98%</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="m-label">Risk Level</span>
+                                    <span id="riskBadge" class="m-value risk-badge">High</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="exportBtn" class="btn-export-large"><i class="fas fa-file-pdf"></i> Download Report</button>
+                    </div>
+
+                    <!-- XAI Explanation -->
+                    <div class="xai-container-modern">
+                        <div class="xai-title-modern">Symptom Influence Analysis</div>
+                        <p class="guide-text">The following symptoms were the strongest drivers for this diagnosis:</p>
+                        <div id="xaiExplanations" class="xai-chips-large"></div>
+                    </div>
+
+                    <div class="charts-section">
+                        <div class="chart-header-modern">Differential Diagnosis Breakdown</div>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="predictionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Advice Section -->
+                    <div class="advice-modern">
+                        <div class="section-title"><i class="fas fa-info-circle"></i> Care Guidance</div>
+                        <div id="adviceText" class="advice-text-box">Please rest and monitor your condition.</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- The 132 symptoms list is now purely for JS lookup (hidden) -->
+    <div style="display: none;" id="symptomRegistry">
+        {% for letter, symptoms in grouped_symptoms.items %}
+            {% for symptom in symptoms %}
+                <span data-id="{{ symptom.id }}" data-name="{{ symptom.name|lower }}">{{ symptom.name }}</span>
+            {% endfor %}
+        {% endfor %}
+    </div>
+
+    <div class="disclaimer">
+        ⚠️ <strong>Medical Disclaimer:</strong> This is a research project. AI is not a substitute for a licensed doctor.
+    </div>
+
+    <script src="{% static 'predictor/main.js' %}"></script>
+</body>
+</html>

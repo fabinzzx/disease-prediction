@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: sans-serif; color: #333; }
+        .header { text-align: center; border-bottom: 2px solid #6366f1; padding-bottom: 20px; }
+        .title { color: #6366f1; font-size: 24px; margin-bottom: 5px; }
+        .date { color: #666; font-size: 12px; }
+        .section { margin-top: 30px; }
+        .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; background: #f3f4f6; padding: 5px 10px; }
+        .result-box { border: 1px solid #ddd; padding: 20px; border-radius: 10px; background: #fafafa; }
+        .disease { font-size: 22px; font-weight: bold; color: #1e1b4b; }
+        .meta { margin-top: 10px; font-size: 14px; }
+        .confidence { color: #4f46e5; font-weight: bold; }
+        .risk { font-weight: bold; }
+        .risk-High { color: #ef4444; }
+        .risk-Moderate { color: #f59e0b; }
+        .risk-Low { color: #10b981; }
+        .symptoms-list { columns: 2; font-size: 12px; margin-top: 10px; }
+        .footer { margin-top: 50px; font-size: 10px; color: #777; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">HealthScan AI Diagnostic Report</div>
+        <div class="date">Generated on: {{ history.created_at|date:"F d, Y H:i" }}</div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Primary Diagnosis</div>
+        <div class="result-box">
+            <div class="disease">{{ history.predicted_disease }}</div>
+            <div class="meta">
+                Confidence: <span class="confidence">{{ history.confidence }}%</span> | 
+                Risk Level: <span class="risk risk-{{ history.risk_level }}">{{ history.risk_level }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Selected Symptoms</div>
+        <div class="symptoms-list">
+            <ul>
+                {% for symptom in history.symptoms_list %}
+                    <li>{{ symptom }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Disclaimer</div>
+        <p style="font-size: 10px; color: #666;">
+            HealthScan AI generated this report for informational purposes using Machine Learning algorithms. 
+            This is NOT a formal medical diagnosis. Please present this report to a licensed healthcare professional 
+            for further evaluation and treatment.
+        </p>
+    </div>
+
+    <div class="footer">
+        HealthScan AI Project - Hackathon Submission. Powered by VotingClassifier Ensemble & Explainable AI.
+    </div>
+</body>
+</html>
